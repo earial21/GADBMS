@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Web DBMS Client (Google Sheets)</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 20px auto;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+      color: #333;
+    }
+    .section {
+      margin-bottom: 20px;
+      padding: 15px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+    label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+    }
+    input, button {
+      padding: 8px;
+      margin: 5px 0;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    button {
+      background-color: #4CAF50;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #45a049;
+    }
+    pre {
+      background-color: #f4f4f4;
+      padding: 10px;
+      border-radius: 5px;
+      overflow-x: auto;
+    }
+    .error {
+      color: red;
+    }
+  </style>
+</head>
+<body>
+  <h1>Google Sheets DBMS Client</h1>
+
+  <!-- 테이블 생성 섹션 -->
+  <div class="section">
+    <h2>Create Table</h2>
+    <label for="tableName">Table Name:</label>
+    <input type="text" id="tableName" placeholder="e.g., Users">
+    <label for="headers">Headers (comma-separated):</label>
+    <input type="text" id="headers" placeholder="e.g., ID,Name,Email">
+    <button onclick="createTable()">Create Table</button>
+    <pre id="createResult"></pre>
+  </div>
+
+  <!-- 데이터 삽입 섹션 -->
+  <div class="section">
+    <h2>Insert Data</h2>
+    <label for="insertTable">Table Name:</label>
+    <input type="text" id="insertTable" placeholder="e.g., Users">
+    <label for="dataRow">Data (comma-separated):</label>
+    <input type="text" id="dataRow" placeholder="e.g., 1,John,john@example.com">
+    <button onclick="insertData()">Insert Data</button>
+    <pre id="insertResult"></pre>
+  </div>
+
+  <!-- 데이터 조회 섹션 -->
+  <div class="section">
+    <h2>Get Data</h2>
+    <label for="getTable">Table Name:</label>
+    <input type="text" id="getTable" placeholder="e.g., Users">
+    <button onclick="getData()">Get Data</button>
+    <pre id="getResult"></pre>
+  </div>
+
+  <script>
+    // GAS Web App URL (배포된 URL로 교체)
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbwI62k_ZH-jyMX2JqPoXNaD0mOBbk83Q-JoNxqVoEVHyjujBJ3JsB0eJFZmbfSLk3-4Ew/exec'; // 예: https://script.google.com/macros/s/.../exec
+
+    // API 호출 헬퍼 함수
+    async function callAPI(action, payload) {
+      try {
+        const response = await fetch(GAS_URL, {
+          method: 'POST',
+          mode: 'cors',  // CORS 모드 명시
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ action, ...payload })
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP error! Status: ${response.status}`);
+        }
+
+        const data = await response.json();
+        if (data.status === 'error') {
+          throw new Error(data.message);
+        }
+        return data;
+      } catch (error) {
+        throw error; // 상위 호출자가 처리
+      }
+    }
+
+    // 테이블 생성
+    async function createTable() {
+      const tableName = document.getElementById('tableName').value.trim();
+      const headers = document.getElementById('headers').value.split(',').map(h => h.trim());
+      const resultEl = document.getElementById('createResult');
+
+      if (!tableName || headers.length === 0) {
+        resultEl.innerHTML = '<span class="error">Error: Table name and headers are required.</span>';
+        return;
+      }
+
+      try {
+        const data = await callAPI('createTable', { tableName, headers });
+        resultEl.textContent = JSON.stringify(data, null, 2);
+        console.log('Create Table Success:', data);
+      } catch (error) {
+        resultEl.innerHTML = `<span class="error">Error: ${error.message}</span>`;
+        console.error('Create Table Error:', error);
+      }
+    }
+
+    // 데이터 삽입
+    async function insertData() {
+      const tableName = document.getElementById('insertTable').value.trim();
+      const dataRow = document.getElementById('dataRow').value.split(',').map(d => d.trim());
+      const resultEl = document.getElementById('insertResult');
+
+      if (!tableName || dataRow.length === 0) {
+        resultEl.innerHTML = '<span class="error">Error: Table name and data are required.</span>';
+        return;
+      }
+
+      try {
+        const data = await callAPI('insertData', { tableName, dataRow });
+        resultEl.textContent = JSON.stringify(data, null, 2);
+        console.log('Insert Data Success:', data);
+      } catch (error) {
+        resultEl.innerHTML = `<span class="error">Error: ${error.message}</span>`;
+        console.error('Insert Data Error:', error);
+      }
+    }
+
+    // 데이터 조회
+    async function getData() {
+      const tableName = document.getElementById('getTable').value.trim();
+      const resultEl = document.getElementById('getResult');
+
+      if (!tableName) {
+        resultEl.innerHTML = '<span class="error">Error: Table name is required.</span>';
+        return;
+      }
+
+      try {
+        const data = await callAPI('getData', { tableName });
+        resultEl.textContent = JSON.stringify(data, null, 2);
+        console.log('Get Data Success:', data);
+      } catch (error) {
+        resultEl.innerHTML = `<span class="error">Error: ${error.message}</span>`;
+        console.error('Get Data Error:', error);
+      }
+    }
+  </script>
+</body>
+</html>
